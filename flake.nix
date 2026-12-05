@@ -43,7 +43,7 @@
         {
           packages.default = (pkgs.buildGoModule.override { go = goPackage; }) rec {
             pname = "any-sync-bundle";
-            version = "v1.7.0-2026-10-12";
+            version = "v1.7.1-2026-11-05";
 
             src = ./.;
 
