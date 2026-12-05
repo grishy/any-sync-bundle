@@ -13,7 +13,7 @@
 
 services:
   traefik:
-    image: docker.io/traefik:v3.5.3
+    image: docker.io/traefik:v3.8.0
     container_name: traefik
     restart: unless-stopped
     command:
