@@ -17,11 +17,12 @@ import (
 )
 
 const (
-	mongoImage = "mongo:8.0.4"
+	mongoImage = "mongo:8.0.38"
 	redisImage = "redis/redis-stack-server:7.4.0-v7"
-	// Official images were removed. Upstream Compose uses this community build;
-	// it includes both minio and mc. Pin the multi-platform manifest for both.
-	minioImage = "docker.io/pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372"
+	// Official images were removed. SILO is the renamed PGSTY community build
+	// (formerly pgsty/minio); it includes both the server and mc. Pin the
+	// multi-platform manifest for both.
+	minioImage = "docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z@sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329"
 )
 
 // MongoContainer wraps a MongoDB container with replica set support.

@@ -5,17 +5,24 @@
 #
 # This runs the all-in-one bundle (embedded MongoDB/Redis) with MinIO for S3 storage.
 # MinIO Console: http://localhost:9001 (minioadmin/minioadmin)
+#
+# The S3 API and console are published on 127.0.0.1 only: the bundle reaches
+# MinIO over the Compose network, and the default credentials must not be
+# reachable from other hosts. To reach them remotely, change the credentials
+# first, then use an SSH tunnel (ssh -L 9001:127.0.0.1:9001 <server>) or
+# deliberately publish on another address (e.g. "0.0.0.0:9001:9001").
 
 services:
   minio:
-    # Community MinIO build also used by upstream Compose; official images were removed.
-    image: &minio-image docker.io/pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
+    # SILO, the PGSTY MinIO fork (formerly pgsty/minio); official MinIO images were removed.
+    # It keeps the MinIO S3/admin API, MINIO_* variables, and the on-disk format of ./data/minio.
+    image: &minio-image docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z@sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329
     container_name: any-sync-bundle-minio
     command: ["server", "/data", "--console-address", ":9001", "--address", ":9000"]
     restart: unless-stopped
     ports:
-      - "9000:9000" # S3 API
-      - "9001:9001" # Web Console
+      - "127.0.0.1:9000:9000" # S3 API (host-local)
+      - "127.0.0.1:9001:9001" # Web Console (host-local)
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin

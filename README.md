@@ -192,13 +192,22 @@ region, also add `--initial-s3-region`:
 
 **Docker Compose with MinIO:**
 
-The example pins a [PGSTY community MinIO build](https://github.com/pgsty/silo/releases/tag/RELEASE.2026-08-04T00-00-00Z)
-by image digest because the original MinIO images are unavailable. This is a
-community fork, not an official MinIO image; the bundle still uses upstream S3 storage.
+The example pins [SILO](https://github.com/pgsty/silo/releases/tag/RELEASE.2026-11-12T00-00-00Z),
+the PGSTY community MinIO fork formerly published as `pgsty/minio`, by image
+digest because the original MinIO images are unavailable. This is a community
+fork, not an official MinIO image; it keeps the MinIO S3 API, `MINIO_*`
+variables, and existing `./data/minio` data. The bundle still uses upstream S3
+storage.
+
+The S3 API (9000) and console (9001) are published on `127.0.0.1` only, because
+the example uses the default `minioadmin` credentials. The bundle reaches MinIO
+over the Compose network. For remote access, change the credentials, then use an
+SSH tunnel or deliberately change the port mapping (for example
+`0.0.0.0:9001:9001`).
 
 ```sh
 docker compose -f compose.s3.yml up -d
-# MinIO console: http://localhost:9001 (minioadmin/minioadmin)
+# MinIO console on the Docker host: http://localhost:9001 (minioadmin/minioadmin)
 ```
 
 ## Parameters

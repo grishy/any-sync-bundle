@@ -7,7 +7,7 @@
 
 services:
   mongo:
-    image: docker.io/mongo:8.0.4
+    image: docker.io/mongo:8.0.38
     container_name: any-sync-bundle-mongo
     command:
       - "--replSet"

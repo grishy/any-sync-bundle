@@ -35,7 +35,7 @@ RUN --mount=type=cache,target=/go/pkg/mod/ \
 #
 # Stage: stage-release-minimal
 #
-FROM gcr.io/distroless/static-debian12 AS stage-release-minimal
+FROM gcr.io/distroless/static-debian13 AS stage-release-minimal
 
 # Bundle network ports
 EXPOSE 33010
