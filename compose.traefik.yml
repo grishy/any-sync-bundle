@@ -42,7 +42,7 @@ services:
     image: ghcr.io/grishy/any-sync-bundle:1.7.1-2026-11-05
     container_name: any-sync-bundle-aio
     restart: unless-stopped
-    stop_grace_period: 2m
+    stop_grace_period: 70s
     environment:
       # IMPORTANT: Replace this with your server's public IP or hostname
       # This is the address clients will use to connect (Traefik's public address)

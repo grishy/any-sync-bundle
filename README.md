@@ -34,7 +34,7 @@ docker run -d \
     -p 33010:33010 \
     -p 33020:33020/udp \
     -v $(pwd)/data:/data \
-    --stop-timeout 120 \
+    --stop-timeout 70 \
     --restart unless-stopped \
   ghcr.io/grishy/any-sync-bundle:1.7.1-2026-11-05
 ```

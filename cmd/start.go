@@ -15,18 +15,19 @@ import (
 
 const (
 	// Bundle services share one shutdown deadline.
-	servicesShutdownTimeout = 30 * time.Second
+	servicesShutdownTimeout = 20 * time.Second
 
 	// WaitDelay is the SIGTERM grace period before os/exec sends SIGKILL.
-	infraProcessWaitDelay = 60 * time.Second
+	infraProcessWaitDelay = 30 * time.Second
 	// Allow cmd.Wait to publish the exit after a forced kill.
 	infraProcessReapMargin = 5 * time.Second
 	infraShutdownTimeout   = infraProcessWaitDelay + infraProcessReapMargin
 
 	// Keep the process watchdog outside all cleanup deadlines.
-	shutdownWatchdogMargin = 10 * time.Second
+	shutdownWatchdogMargin = 5 * time.Second
 	// ShutdownTimeout bounds process shutdown after root cancellation. Container
-	// stop grace periods must be longer so the application owns forced exit.
+	// stop timeouts must be longer so the application owns forced exit, and
+	// short enough to fit Docker's stop budget under systemd (see start_test.go).
 	ShutdownTimeout = servicesShutdownTimeout + infraShutdownTimeout + shutdownWatchdogMargin
 
 	// Lifecycle events.

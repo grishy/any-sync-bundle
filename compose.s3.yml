@@ -55,7 +55,7 @@ services:
     image: ghcr.io/grishy/any-sync-bundle:1.7.1-2026-11-05
     container_name: any-sync-bundle-aio
     restart: unless-stopped
-    stop_grace_period: 2m
+    stop_grace_period: 70s
     depends_on:
       minio:
         condition: service_healthy

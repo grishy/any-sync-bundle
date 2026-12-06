@@ -19,6 +19,7 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
 
+	bundlecmd "github.com/grishy/any-sync-bundle/cmd"
 	bundleconfig "github.com/grishy/any-sync-bundle/config"
 )
 
@@ -194,7 +195,7 @@ func TestAllInOneContainerShutsDownCleanly(t *testing.T) {
 		_ = container.Terminate(cleanupCtx)
 	})
 
-	require.NoError(t, container.Stop(ctx, new(2*time.Minute)))
+	require.NoError(t, container.Stop(ctx, new(bundlecmd.ShutdownTimeout+shutdownObservationMargin)))
 
 	logs, err := container.Logs(ctx)
 	require.NoError(t, err)
