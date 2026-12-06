@@ -2,7 +2,7 @@
 
 services:
   mongo:
-    image: docker.io/mongo:8.0.4
+    image: docker.io/mongo:8.0.38
     command:
       - "--replSet"
       - "rs0"

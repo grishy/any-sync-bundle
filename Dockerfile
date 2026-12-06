@@ -3,7 +3,7 @@
 #
 # Stage: Initial bin build
 #
-FROM --platform=$BUILDPLATFORM golang:1.27.2-alpine AS stage-bin
+FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS stage-bin
 WORKDIR /app
 
 # Use mount cache for dependencies
@@ -35,7 +35,7 @@ RUN --mount=type=cache,target=/go/pkg/mod/ \
 #
 # Stage: stage-release-minimal
 #
-FROM gcr.io/distroless/static-debian12 AS stage-release-minimal
+FROM gcr.io/distroless/static-debian13 AS stage-release-minimal
 
 # Bundle network ports
 EXPOSE 33010

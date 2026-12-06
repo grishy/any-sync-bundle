@@ -7,7 +7,7 @@
 
 services:
   mongo:
-    image: docker.io/mongo:8.0.4
+    image: docker.io/mongo:8.0.38
     container_name: any-sync-bundle-mongo
     command:
       - "--replSet"
@@ -57,10 +57,10 @@ services:
       start_period: 5s
 
   any-sync-bundle:
-    image: ghcr.io/grishy/any-sync-bundle:1.7.0-2026-10-12-minimal
+    image: ghcr.io/grishy/any-sync-bundle:1.7.1-2026-11-05-minimal
     container_name: any-sync-bundle
     restart: unless-stopped
-    stop_grace_period: 2m
+    stop_grace_period: 70s
     depends_on:
       mongo:
         condition: service_healthy

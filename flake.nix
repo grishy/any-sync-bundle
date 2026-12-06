@@ -43,11 +43,11 @@
         {
           packages.default = (pkgs.buildGoModule.override { go = goPackage; }) rec {
             pname = "any-sync-bundle";
-            version = "v1.7.0-2026-10-12";
+            version = "v1.7.1-2026-11-05";
 
             src = ./.;
 
-            vendorHash = "sha256-lWmHEtDUYYjcMAJmfHhw6Yq7Ie0lBtANaT6eJNJP5hw=";
+            vendorHash = "sha256-I1OCRmOj/1aiU42wGYFXkDd5W7H6TaKdU6JJf9HbRMU=";
 
             env.CGO_ENABLED = 0;
 
