@@ -3,7 +3,7 @@
 #
 # Stage: Initial bin build
 #
-FROM --platform=$BUILDPLATFORM golang:1.27.2-alpine AS stage-bin
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS stage-bin
 WORKDIR /app
 
 # Use mount cache for dependencies
@@ -12,9 +12,9 @@ RUN --mount=type=cache,target=/go/pkg/mod/ \
     --mount=type=bind,source=go.mod,target=go.mod \
     go mod download -x
 
-ARG VERSION
-ARG COMMIT
-ARG COMMIT_DATE
+ARG VERSION=dev
+ARG COMMIT=none
+ARG COMMIT_DATE=unknown
 
 ARG TARGETARCH
 ARG TARGETOS
@@ -35,7 +35,7 @@ RUN --mount=type=cache,target=/go/pkg/mod/ \
 #
 # Stage: stage-release-minimal
 #
-FROM gcr.io/distroless/static-debian12 AS stage-release-minimal
+FROM gcr.io/distroless/static-debian13 AS stage-release-minimal
 
 # Bundle network ports
 EXPOSE 33010
@@ -51,7 +51,7 @@ CMD ["start-bundle"]
 #
 # Stage: stage-release-all-in-one
 #
-FROM docker.io/redis/redis-stack-server:7.4.0-v7 AS stage-release-all-in-one
+FROM docker.io/redis/redis-stack-server:7.4.0-v8 AS stage-release-all-in-one
 
 # Bundle network ports
 EXPOSE 33010
@@ -69,7 +69,7 @@ RUN DEBIAN_FRONTEND=noninteractive \
     && curl -fsSL https://pgp.mongodb.com/server-8.0.asc | gpg -o /usr/share/keyrings/mongodb-server-8.0.gpg --dearmor \
     && echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] http://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/8.0 multiverse" | tee /etc/apt/sources.list.d/mongodb-org-8.0.list \
     && apt-get update \
-    && apt-get install -y --no-install-recommends mongodb-org-server \
+    && apt-get install -y --no-install-recommends mongodb-org-server=8.0.40 \
     # Remove unnecessary packages
     && apt-get remove -y gnupg curl python3-pip \
     && apt-get autoremove -y \

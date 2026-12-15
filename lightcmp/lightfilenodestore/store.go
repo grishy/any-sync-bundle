@@ -22,7 +22,7 @@ const CName = fileblockstore.CName
 const (
 	// Value log GC cadence follows the Badger guide: run periodically and repeat
 	// while a pass reclaims a file.
-	// https://github.com/dgraph-io/badger/blob/v4.9.1/docs/quickstart.md#garbage-collection
+	// https://github.com/dgraph-io/badger/blob/v4.9.6/docs/quickstart.md#garbage-collection
 	defaultGCInterval    = 5 * time.Minute
 	defaultMaxGCDuration = time.Minute
 	defaultGCThreshold   = 0.5 // Reclaim files with >= 50% garbage

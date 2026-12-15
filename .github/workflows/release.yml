@@ -13,32 +13,29 @@ jobs:
   release:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # Required for goreleaser to get git history
 
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
       - name: Set up QEMU for cross-compilation of Docker images
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Log in to the Container registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Fix Segmentation fault or QEMU - https://github.com/docker/buildx/issues/1170
-        run: docker run --rm --privileged multiarch/qemu-user-static --reset -p yes -c yes
-
       - name: Build archives and upload draft release
-        uses: goreleaser/goreleaser-action@v6
+        uses: goreleaser/goreleaser-action@v7
         id: goreleaser
         with:
           distribution: goreleaser
@@ -49,7 +46,7 @@ jobs:
 
       - name: Prepare versioned image tags and labels
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: |
             ghcr.io/${{ github.repository }}
@@ -58,7 +55,7 @@ jobs:
 
       - name: Build and push Docker image (stage-release-minimal)
         id: minimal
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: ./Dockerfile
@@ -81,7 +78,7 @@ jobs:
 
       - name: Build and push Docker image (stage-release-all-in-one)
         id: aio
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: ./Dockerfile

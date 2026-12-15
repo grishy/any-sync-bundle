@@ -13,7 +13,7 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Check for updates
         id: check
@@ -54,7 +54,8 @@ jobs:
         run: |
           # Check if issue already exists
           TITLE="Update to Anytype release ${{ env.latest_ts }}"
-          if gh issue list --search "$TITLE" --state open | grep -q .; then
+          titles=$(gh issue list --search "in:title $TITLE" --state open --json title --jq '.[].title')
+          if grep -Fxq "$TITLE" <<< "$titles"; then
             echo "Issue already exists"
             exit 0
           fi

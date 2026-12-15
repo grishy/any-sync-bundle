@@ -34,9 +34,9 @@ docker run -d \
     -p 33010:33010 \
     -p 33020:33020/udp \
     -v $(pwd)/data:/data \
-    --stop-timeout 120 \
+    --stop-timeout 70 \
     --restart unless-stopped \
-  ghcr.io/grishy/any-sync-bundle:1.7.0-2026-10-12
+  ghcr.io/grishy/any-sync-bundle:1.7.1-2026-12-11
 ```
 
 After the first run, import `./data/client-config.yml` into Anytype apps.
@@ -68,12 +68,12 @@ After the first run, import `./data/client-config.yml` into Anytype apps.
 
 ![Comparison with original deployment](./docs/arch.svg)
 
-Current version: **`v1.7.0-2026-10-12`**
+Current version: **`v1.7.1-2026-12-11`**
 Compatibility: Bundle configuration format 1 remains readable across 1.x releases.
 Format: `v[bundle-version]-[anytype-compatibility-date]`
 
-- `v1.7.0` – Bundle's semantic version (SemVer)
-- `2026-10-12` – Anytype any-sync compatibility date from [anytype.io](https://puppetdoc.anytype.io/api/v1/prod-any-sync-compatible-versions/). Derived in UTC.
+- `v1.7.1` – Bundle's semantic version (SemVer)
+- `2026-12-11` – Anytype any-sync compatibility date from [anytype.io](https://puppetdoc.anytype.io/api/v1/prod-any-sync-compatible-versions/). Derived in UTC.
 
 ## Installation
 
@@ -81,8 +81,8 @@ Format: `v[bundle-version]-[anytype-compatibility-date]`
 
 | Image Tag                                                 | Description                                      |
 | --------------------------------------------------------- | ------------------------------------------------ |
-| `ghcr.io/grishy/any-sync-bundle:1.7.0-2026-10-12`         | All-in-one (embedded MongoDB/Redis)              |
-| `ghcr.io/grishy/any-sync-bundle:1.7.0-2026-10-12-minimal` | Minimal (external MongoDB/Redis, start your own) |
+| `ghcr.io/grishy/any-sync-bundle:1.7.1-2026-12-11`         | All-in-one (embedded MongoDB/Redis)              |
+| `ghcr.io/grishy/any-sync-bundle:1.7.1-2026-12-11-minimal` | Minimal (external MongoDB/Redis, start your own) |
 
 Latest tags (`:latest`, `:minimal`) are available, but explicit version tags are recommended. Better to use exact version and update your own.
 
@@ -147,9 +147,14 @@ All `ANY_SYNC_BUNDLE_INIT*` will be taked into account on start and later on bak
 
 ### Storage Options
 
+Space data stays on local disk even when files use S3. The bundle uses
+SQLite `synchronous=FULL` for space writes because a single sync node has
+no replica to recover lost commits after a power failure. This can slow
+writes on high-latency disks.
+
 #### Local Storage (Default)
 
-By default, the bundle uses embedded BadgerDB. No configuration needed.
+By default, the bundle stores file blocks in embedded BadgerDB.
 
 ```
 + Zero configuration
@@ -192,13 +197,22 @@ region, also add `--initial-s3-region`:
 
 **Docker Compose with MinIO:**
 
-The example pins a [PGSTY community MinIO build](https://github.com/pgsty/silo/releases/tag/RELEASE.2026-08-04T00-00-00Z)
-by image digest because the original MinIO images are unavailable. This is a
-community fork, not an official MinIO image; the bundle still uses upstream S3 storage.
+The example pins [SILO](https://github.com/pgsty/silo/releases/tag/RELEASE.2026-12-07T07-00-00Z),
+the PGSTY community MinIO fork formerly published as `pgsty/minio`, by image
+digest because the original MinIO images are unavailable. This is a community
+fork, not an official MinIO image; it keeps the MinIO S3 API, `MINIO_*`
+variables, and existing `./data/minio` data. The bundle still uses upstream S3
+storage.
+
+The S3 API (9000) and console (9001) are published on `127.0.0.1` only, because
+the example uses the default `minioadmin` credentials. The bundle reaches MinIO
+over the Compose network. For remote access, change the credentials, then use an
+SSH tunnel or deliberately change the port mapping (for example
+`0.0.0.0:9001:9001`).
 
 ```sh
 docker compose -f compose.s3.yml up -d
-# MinIO console: http://localhost:9001 (minioadmin/minioadmin)
+# MinIO console on the Docker host: http://localhost:9001 (minioadmin/minioadmin)
 ```
 
 ## Parameters
@@ -247,7 +261,9 @@ All parameters available as binary flags or environment variables. See `./any-sy
 
 **Backup:**
 
-Take a backup only after a successful clean stop.
+Take a backup only after a successful clean stop. The example below covers
+the default all-in-one setup. If you use external MongoDB, Redis, S3 or
+custom storage paths, back those up as well while the bundle is stopped.
 
 ```sh
 docker compose -f compose.aio.yml stop
@@ -266,13 +282,15 @@ rm -rf ./data && tar -xzf backup-YYYYMMDD-HHMMSS.tar.gz
 
 ### Upgrading
 
-1. **Backup** your `./data/` directory
-2. Stop the current service
-3. Pull new image: `docker pull ghcr.io/grishy/any-sync-bundle:NEW_VERSION`
-4. Start the service
-5. Verify: check logs and `--version`
+1. Stop the bundle and confirm `bundle_shutdown_complete` in the logs.
+2. [Back up the stopped deployment](#backup--recovery).
+3. Recreate the container with the new image tag and the same data volume.
+   For example, update the tag in `compose.aio.yml` and run
+   `docker compose -f compose.aio.yml up -d`.
+4. Check for `bundle_ready` and confirm your clients reconnect and sync.
 
-If upgrade fails, restore from backup and use the previous version.
+If the upgrade fails, stop the bundle, restore the pre-upgrade backup and
+start the previous version.
 
 ### Troubleshooting
 
