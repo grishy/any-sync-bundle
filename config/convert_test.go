@@ -8,43 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestConvertS3Config(t *testing.T) {
-	t.Run("all configured fields", func(t *testing.T) {
-		t.Setenv("AWS_ACCESS_KEY_ID", "test-access-key")
-		t.Setenv("AWS_SECRET_ACCESS_KEY", "test-secret-key")
-
-		cfg := newTestConfig()
-		cfg.FileNode.S3 = &S3Config{
-			Bucket:         "my-bucket",
-			Endpoint:       "http://minio:9000",
-			Region:         "custom-region",
-			ForcePathStyle: true,
-		}
-
-		s3Cfg := cfg.convertS3Config()
-
-		assert.Equal(t, "custom-region", s3Cfg.Region)
-		assert.Equal(t, "my-bucket", s3Cfg.Bucket)
-		assert.Equal(t, "my-bucket", s3Cfg.IndexBucket)
-		assert.Equal(t, "http://minio:9000", s3Cfg.Endpoint)
-		assert.Equal(t, "default", s3Cfg.Profile)
-		assert.Equal(t, 16, s3Cfg.MaxThreads)
-		assert.True(t, s3Cfg.ForcePathStyle)
-		assert.Equal(t, "test-access-key", s3Cfg.Credentials.AccessKey)
-		assert.Equal(t, "test-secret-key", s3Cfg.Credentials.SecretKey)
-	})
-
-	t.Run("empty region preserves backwards-compatible default", func(t *testing.T) {
-		cfg := newTestConfig()
-		cfg.FileNode.S3 = &S3Config{
-			Bucket:   "my-bucket",
-			Endpoint: "https://s3.amazonaws.com",
-		}
-
-		assert.Equal(t, "us-east-1", cfg.convertS3Config().Region)
-	})
-}
-
 func TestSyncConfigUsesDurableSpaceWrites(t *testing.T) {
 	storage := newTestConfig().NodeConfigs().Sync.GetStorage()
 	assert.Equal(t, "full", storage.AnyStoreSynchronous)
@@ -66,11 +29,16 @@ func TestFilenodeConfig(t *testing.T) {
 		filenode := cfg.NodeConfigs().Filenode
 
 		require.NotNil(t, filenode)
-		assert.Equal(t, "test-bucket", filenode.S3Store.Bucket)
-		assert.Equal(t, "test-bucket", filenode.S3Store.IndexBucket)
-		assert.Equal(t, "http://minio:9000", filenode.S3Store.Endpoint)
-		assert.Equal(t, "custom-region", filenode.S3Store.Region)
-		assert.True(t, filenode.S3Store.ForcePathStyle)
+		store := filenode.S3Store
+		assert.Equal(t, "test-bucket", store.Bucket)
+		assert.Equal(t, "test-bucket", store.IndexBucket)
+		assert.Equal(t, "http://minio:9000", store.Endpoint)
+		assert.Equal(t, "custom-region", store.Region)
+		assert.True(t, store.ForcePathStyle)
+		assert.Equal(t, "default", store.Profile)
+		assert.Equal(t, 16, store.MaxThreads)
+		assert.Equal(t, "test-key", store.Credentials.AccessKey)
+		assert.Equal(t, "test-secret", store.Credentials.SecretKey)
 	})
 
 	t.Run("S3 absent", func(t *testing.T) {

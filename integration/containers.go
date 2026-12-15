@@ -4,216 +4,80 @@ package integration
 
 import (
 	"context"
-	"errors"
-	"fmt"
-	"io"
-	"net"
+	"testing"
 
+	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/mongodb"
-	tcredis "github.com/testcontainers/testcontainers-go/modules/redis"
-	"github.com/testcontainers/testcontainers-go/network"
+	"github.com/testcontainers/testcontainers-go/modules/redis"
 	"github.com/testcontainers/testcontainers-go/wait"
+
+	"github.com/grishy/any-sync-bundle/config"
 )
 
 const (
 	mongoImage = "mongo:8.0.40"
 	redisImage = "redis/redis-stack-server:7.4.0-v8"
-	// Official images were removed. SILO is the renamed PGSTY community build
-	// (formerly pgsty/minio); it includes both the server and mc. Pin the
-	// multi-platform manifest for both.
+	// Silo ships both the MinIO server and the mc client.
 	minioImage = "docker.io/pgsty/silo:RELEASE.2026-12-07T07-00-00Z@sha256:03a0c8c46c8d171499b7a7765aaea4e868b1efa6c2706b792f863ceffcf3a293"
 )
 
-// MongoContainer wraps a MongoDB container with replica set support.
-type MongoContainer struct {
-	*mongodb.MongoDBContainer
-
-	URI string
-}
-
-// StartMongo starts MongoDB with replica set using the official module.
-// Uses API-based health checks instead of log parsing.
-func StartMongo(ctx context.Context) (*MongoContainer, error) {
+func startMongo(ctx context.Context, t *testing.T) string {
+	t.Helper()
 	container, err := mongodb.Run(ctx, mongoImage, mongodb.WithReplicaSet("rs0"))
-	if err != nil {
-		return nil, fmt.Errorf("failed to start mongo: %w", err)
-	}
+	testcontainers.CleanupContainer(t, container)
+	require.NoError(t, err)
 
 	uri, err := container.ConnectionString(ctx)
-	if err != nil {
-		_ = container.Terminate(ctx)
-		return nil, fmt.Errorf("failed to get mongo uri: %w", err)
-	}
-
-	return &MongoContainer{
-		MongoDBContainer: container,
-		URI:              uri + "&directConnection=true",
-	}, nil
+	require.NoError(t, err)
+	return uri + "&directConnection=true"
 }
 
-// RedisContainer wraps a Redis Stack container.
-type RedisContainer struct {
-	*tcredis.RedisContainer
-
-	URI string
-}
-
-// StartRedis starts Redis Stack using the official module.
-// Uses API-based health checks instead of log parsing.
-func StartRedis(ctx context.Context) (*RedisContainer, error) {
-	container, err := tcredis.Run(ctx, redisImage)
-	if err != nil {
-		return nil, fmt.Errorf("failed to start redis: %w", err)
-	}
+func startRedis(ctx context.Context, t *testing.T) string {
+	t.Helper()
+	container, err := redis.Run(ctx, redisImage)
+	testcontainers.CleanupContainer(t, container)
+	require.NoError(t, err)
 
 	uri, err := container.ConnectionString(ctx)
-	if err != nil {
-		_ = container.Terminate(ctx)
-		return nil, fmt.Errorf("failed to get redis uri: %w", err)
-	}
-
-	return &RedisContainer{
-		RedisContainer: container,
-		URI:            uri,
-	}, nil
+	require.NoError(t, err)
+	return uri
 }
 
-// MinIOContainer wraps a MinIO container.
-type MinIOContainer struct {
-	testcontainers.Container
-
-	Endpoint  string
-	AccessKey string
-	SecretKey string
-	Region    string
-	network   *testcontainers.DockerNetwork
-}
-
-// StartMinIO starts MinIO for S3 testing with default region (us-east-1).
-// Uses HTTP health endpoint for readiness check.
-func StartMinIO(ctx context.Context) (*MinIOContainer, error) {
-	return StartMinIOWithRegion(ctx, "")
-}
-
-// StartMinIOWithRegion starts MinIO with a custom region for S3 testing.
-// If region is empty, MinIO uses its default (us-east-1).
-func StartMinIOWithRegion(ctx context.Context, region string) (*MinIOContainer, error) {
-	accessKey := "minioadmin"
-	secretKey := "minioadmin"
-
-	// Create a network for MinIO and mc to communicate
-	dockerNet, err := network.New(ctx, network.WithDriver("bridge"))
-	if err != nil {
-		return nil, fmt.Errorf("failed to create network: %w", err)
-	}
-	networkName := dockerNet.Name
-
-	env := map[string]string{
-		"MINIO_ROOT_USER":     accessKey,
-		"MINIO_ROOT_PASSWORD": secretKey,
-	}
-	if region != "" {
-		env["MINIO_REGION"] = region
-	}
+func startMinIO(ctx context.Context, t *testing.T) *config.S3Config {
+	t.Helper()
+	const (
+		accessKey = "integration-key"
+		secretKey = "integration-secret"
+		bucket    = "anytype-data"
+		region    = "custom-test-region"
+	)
 
 	container, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 		Image:        minioImage,
 		ExposedPorts: []string{"9000/tcp"},
-		Env:          env,
-		Cmd:          []string{"server", "/data"},
-		WaitingFor:   wait.ForHTTP("/minio/health/live").WithPort("9000/tcp"),
-		Networks:     []string{networkName},
-		NetworkAliases: map[string][]string{
-			networkName: {"minio"},
+		Env: map[string]string{
+			"MINIO_ROOT_USER":     accessKey,
+			"MINIO_ROOT_PASSWORD": secretKey,
+			"MINIO_REGION":        region,
+			"MC_HOST_local":       "http://" + accessKey + ":" + secretKey + "@127.0.0.1:9000",
 		},
-		Started: true,
-	})
-	if err != nil {
-		_ = dockerNet.Remove(ctx)
-		return nil, fmt.Errorf("failed to start minio container: %w", err)
-	}
-
-	host, err := container.Host(ctx)
-	if err != nil {
-		_ = container.Terminate(ctx)
-		_ = dockerNet.Remove(ctx)
-		return nil, fmt.Errorf("failed to get minio host: %w", err)
-	}
-
-	port, err := container.MappedPort(ctx, "9000")
-	if err != nil {
-		_ = container.Terminate(ctx)
-		_ = dockerNet.Remove(ctx)
-		return nil, fmt.Errorf("failed to get minio port: %w", err)
-	}
-
-	// External endpoint (for the bundle to connect)
-	externalEndpoint := "http://" + net.JoinHostPort(host, port.Port())
-
-	// Create bucket using mc (use internal network address)
-	if bucketErr := createMinioBucket(
-		ctx,
-		networkName,
-		"http://minio:9000",
-		accessKey,
-		secretKey,
-		"anytype-data",
-	); bucketErr != nil {
-		_ = container.Terminate(ctx)
-		_ = dockerNet.Remove(ctx)
-		return nil, fmt.Errorf("failed to create bucket: %w", bucketErr)
-	}
-
-	return &MinIOContainer{
-		Container: container,
-		Endpoint:  externalEndpoint,
-		AccessKey: accessKey,
-		SecretKey: secretKey,
-		Region:    region,
-		network:   dockerNet,
-	}, nil
-}
-
-// Terminate stops the container and removes the network.
-func (m *MinIOContainer) Terminate(ctx context.Context) error {
-	err := m.Container.Terminate(ctx)
-	if m.network != nil {
-		_ = m.network.Remove(ctx)
-	}
-	return err
-}
-
-func createMinioBucket(ctx context.Context, networkName, endpoint, accessKey, secretKey, bucket string) error {
-	mc, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
-		Image:      minioImage,
-		Entrypoint: []string{"/bin/sh"},
-		Cmd: []string{"-c", fmt.Sprintf(
-			"mc alias set minio %s %s %s && mc mb minio/%s --ignore-existing",
-			endpoint, accessKey, secretKey, bucket,
-		)},
-		Networks:   []string{networkName},
-		WaitingFor: wait.ForExit(),
+		Cmd:        []string{"server", "/data"},
+		WaitingFor: wait.ForHTTP("/minio/health/live").WithPort("9000/tcp"),
 		Started:    true,
 	})
-	if err != nil {
-		return fmt.Errorf("failed to start mc container: %w", err)
-	}
-	defer func() { _ = mc.Terminate(ctx) }()
+	testcontainers.CleanupContainer(t, container)
+	require.NoError(t, err)
+	testcontainers.RequireContainerExec(ctx, t, container, []string{"mc", "mb", "local/" + bucket})
 
-	state, err := mc.State(ctx)
-	if err != nil {
-		return fmt.Errorf("failed to get mc state: %w", err)
+	endpoint, err := container.PortEndpoint(ctx, "9000/tcp", "http")
+	require.NoError(t, err)
+	t.Setenv("AWS_ACCESS_KEY_ID", accessKey)
+	t.Setenv("AWS_SECRET_ACCESS_KEY", secretKey)
+	return &config.S3Config{
+		Bucket:         bucket,
+		Endpoint:       endpoint,
+		Region:         region,
+		ForcePathStyle: true,
 	}
-	if state.ExitCode != 0 {
-		logs, logsErr := mc.Logs(ctx)
-		if logsErr == nil && logs != nil {
-			logBytes, readErr := io.ReadAll(logs)
-			if readErr == nil {
-				return fmt.Errorf("mc exited with code %d: %s", state.ExitCode, string(logBytes))
-			}
-		}
-		return errors.New("mc exited with non-zero code")
-	}
-	return nil
 }
