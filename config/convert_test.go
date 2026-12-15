@@ -45,6 +45,11 @@ func TestConvertS3Config(t *testing.T) {
 	})
 }
 
+func TestSyncConfigUsesDurableSpaceWrites(t *testing.T) {
+	storage := newTestConfig().NodeConfigs().Sync.GetStorage()
+	assert.Equal(t, "full", storage.AnyStoreSynchronous)
+}
+
 func TestFilenodeConfig(t *testing.T) {
 	t.Run("S3 configured", func(t *testing.T) {
 		t.Setenv("AWS_ACCESS_KEY_ID", "test-key")

@@ -17,12 +17,12 @@ import (
 )
 
 const (
-	mongoImage = "mongo:8.0.38"
-	redisImage = "redis/redis-stack-server:7.4.0-v7"
+	mongoImage = "mongo:8.0.40"
+	redisImage = "redis/redis-stack-server:7.4.0-v8"
 	// Official images were removed. SILO is the renamed PGSTY community build
 	// (formerly pgsty/minio); it includes both the server and mc. Pin the
 	// multi-platform manifest for both.
-	minioImage = "docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z@sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329"
+	minioImage = "docker.io/pgsty/silo:RELEASE.2026-12-07T07-00-00Z@sha256:03a0c8c46c8d171499b7a7765aaea4e868b1efa6c2706b792f863ceffcf3a293"
 )
 
 // MongoContainer wraps a MongoDB container with replica set support.

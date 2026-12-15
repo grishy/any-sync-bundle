@@ -7,7 +7,7 @@
 
 services:
   mongo:
-    image: docker.io/mongo:8.0.38
+    image: docker.io/mongo:8.0.40
     container_name: any-sync-bundle-mongo
     command:
       - "--replSet"
@@ -28,7 +28,7 @@ services:
       start_period: 10s
 
   redis:
-    image: docker.io/redis/redis-stack-server:7.4.0-v7
+    image: docker.io/redis/redis-stack-server:7.4.0-v8
     container_name: any-sync-bundle-redis
     command:
       - "redis-server"
@@ -57,7 +57,7 @@ services:
       start_period: 5s
 
   any-sync-bundle:
-    image: ghcr.io/grishy/any-sync-bundle:1.7.1-2026-11-05-minimal
+    image: ghcr.io/grishy/any-sync-bundle:1.7.1-2026-12-11-minimal
     container_name: any-sync-bundle
     restart: unless-stopped
     stop_grace_period: 70s

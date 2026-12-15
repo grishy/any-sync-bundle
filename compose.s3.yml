@@ -16,7 +16,7 @@ services:
   minio:
     # SILO, the PGSTY MinIO fork (formerly pgsty/minio); official MinIO images were removed.
     # It keeps the MinIO S3/admin API, MINIO_* variables, and the on-disk format of ./data/minio.
-    image: &minio-image docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z@sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329
+    image: &minio-image docker.io/pgsty/silo:RELEASE.2026-12-07T07-00-00Z@sha256:03a0c8c46c8d171499b7a7765aaea4e868b1efa6c2706b792f863ceffcf3a293
     container_name: any-sync-bundle-minio
     command: ["server", "/data", "--console-address", ":9001", "--address", ":9000"]
     restart: unless-stopped
@@ -52,7 +52,7 @@ services:
       "
 
   any-sync-bundle:
-    image: ghcr.io/grishy/any-sync-bundle:1.7.1-2026-11-05
+    image: ghcr.io/grishy/any-sync-bundle:1.7.1-2026-12-11
     container_name: any-sync-bundle-aio
     restart: unless-stopped
     stop_grace_period: 70s

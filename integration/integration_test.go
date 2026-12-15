@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"strings"
 	"testing"
 	"time"
 
@@ -194,6 +195,13 @@ func TestAllInOneContainerShutsDownCleanly(t *testing.T) {
 		defer cleanupCancel()
 		_ = container.Terminate(cleanupCtx)
 	})
+
+	// The AIO image installs MongoDB via apt, independently of the external image.
+	out, err := exec.CommandContext(ctx, "docker", "exec", container.GetContainerID(), "mongod", "--version").Output()
+	require.NoError(t, err)
+	firstLine, _, _ := strings.Cut(string(out), "\n")
+	wantVersion := strings.TrimPrefix(mongoImage, "mongo:")
+	require.Equal(t, "db version v"+wantVersion, firstLine)
 
 	require.NoError(t, container.Stop(ctx, new(bundlecmd.ShutdownTimeout+shutdownObservationMargin)))
 

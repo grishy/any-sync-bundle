@@ -84,7 +84,7 @@ func stopServices(ctx context.Context, bundle *lightnode.Bundle) error {
 // stoppedByOperator reports whether a signal, rather than a failure, stopped the
 // root context. Failures stop it with their own error as the cause, while
 // os/signal.NotifyContext uses a cause that matches context.Canceled:
-// https://pkg.go.dev/os/signal@go1.27.2#NotifyContext
+// https://pkg.go.dev/os/signal@go1.27.5#NotifyContext
 func stoppedByOperator(ctx context.Context) bool {
 	return ctx.Err() != nil && errors.Is(context.Cause(ctx), context.Canceled)
 }

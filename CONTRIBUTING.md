@@ -6,7 +6,7 @@ Thanks for your interest in improving any-sync-bundle! This document explains ho
 
 ### Prerequisites
 
-- Go 1.27.4 or later
+- Go 1.27.5 or later
 - Docker (optional, for testing with containers)
 - golangci-lint (for linting)
 
@@ -104,7 +104,7 @@ By submitting a PR, you agree that your contribution is licensed under the repos
    ANYTYPE_FORMATTED=$(date -u -r "$ANYTYPE_UNIX_TIMESTAMP" +%Y-%m-%d)
    FINAL_VERSION="$VERSION-$ANYTYPE_FORMATTED"
    echo "$FINAL_VERSION"
-   # v1.7.1-2026-11-05
+   # v1.7.1-2026-12-11
    ```
 
 2. Run the repository checks above, then check release packaging locally:

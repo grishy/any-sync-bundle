@@ -94,7 +94,7 @@ type Service struct {
 // The coordinator owns the network: account, connection pool, DRPC server and
 // transports. The other services are its child apps, so they resolve those
 // components from the coordinator and start only their own. See
-// https://pkg.go.dev/github.com/anyproto/any-sync@v0.13.8/app#App.ChildApp
+// https://pkg.go.dev/github.com/anyproto/any-sync@v0.13.12/app#App.ChildApp
 //
 // Transports accept requests as soon as they run, and a request that reaches a
 // service before it runs can crash it, as upstream consensus found:
@@ -136,7 +136,7 @@ func (deferredTransport) Close(context.Context) error { return nil }
 // Component lists copy each upstream Bootstrap without the network components
 // that the coordinator shares.
 
-// https://github.com/anyproto/any-sync-coordinator/blob/v0.13.2/cmd/coordinator/coordinator.go
+// https://github.com/anyproto/any-sync-coordinator/blob/v0.13.4/cmd/coordinator/coordinator.go
 func newCoordinatorApp(cfg *coordinatorConfig.Config, tcp, udp transportComponent) *app.App {
 	return new(app.App).
 		Register(cfg).
@@ -167,7 +167,7 @@ func newCoordinatorApp(cfg *coordinatorConfig.Config, tcp, udp transportComponen
 		Register(deferredTransport{udp})
 }
 
-// https://github.com/anyproto/any-sync-consensusnode/blob/v0.13.3/cmd/consensusnode.go
+// https://github.com/anyproto/any-sync-consensusnode/blob/v0.13.4/cmd/consensusnode.go
 func newConsensusApp(a *app.App, cfg *consensusnodeConfig.Config) *app.App {
 	return a.
 		Register(cfg).
@@ -178,7 +178,7 @@ func newConsensusApp(a *app.App, cfg *consensusnodeConfig.Config) *app.App {
 		Register(consensusdeletelog.New())
 }
 
-// https://github.com/anyproto/any-sync-filenode/blob/v0.13.2/cmd/filenode.go
+// https://github.com/anyproto/any-sync-filenode/blob/v0.13.3/cmd/filenode.go
 //
 // The filenode uses the coordinator's ACL service, so it needs no consensus
 // client of its own.
@@ -209,7 +209,7 @@ func selectFileStore(cfg *filenodeConfig.Config, fileDir string) s3store.S3Store
 	return lightfilenodestore.New(fileDir)
 }
 
-// https://github.com/anyproto/any-sync-node/blob/v0.13.4/cmd/any-sync-node.go
+// https://github.com/anyproto/any-sync-node/blob/v0.13.6/cmd/any-sync-node.go
 //
 // The bundle has always stored sync data in the any-store format, so the
 // upstream legacy storage and its migrator are omitted.

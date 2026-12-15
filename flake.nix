@@ -32,7 +32,14 @@
           ...
         }:
         let
-          goPackage = pkgs.go_1_27;
+          # Drop this override once nixos-unstable includes nixpkgs#599489.
+          goPackage = pkgs.go_1_27.overrideAttrs (_: rec {
+            version = "1.27.5";
+            src = pkgs.fetchurl {
+              url = "https://go.dev/dl/go${version}.src.tar.gz";
+              hash = "sha256-cri6xmlmaxpycG8HA7q/iTbzFhg6/UzcR5rbKlmzR3k=";
+            };
+          });
 
           commit = self.rev or "dirty";
           date = self.lastModifiedDate or "1970-01-01T00:00:00Z";
@@ -43,11 +50,11 @@
         {
           packages.default = (pkgs.buildGoModule.override { go = goPackage; }) rec {
             pname = "any-sync-bundle";
-            version = "v1.7.1-2026-11-05";
+            version = "v1.7.1-2026-12-11";
 
             src = ./.;
 
-            vendorHash = "sha256-I1OCRmOj/1aiU42wGYFXkDd5W7H6TaKdU6JJf9HbRMU=";
+            vendorHash = "sha256-mRz6iTDscGrnaIiP6/QLRmRyAn1hw4Udx/+gIcoXo54=";
 
             env.CGO_ENABLED = 0;
 

@@ -37,9 +37,8 @@ func (bc *Config) WriteClientConfig(path string) {
 	if err = os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		log.Panic("can't create client config directory", zap.Error(err), zap.String("path", path))
 	}
-	// Clients read this file and it holds no secrets, unlike the bundle config.
-	const clientConfigMode = 0o644
-	if err = os.WriteFile(path, yamlData, clientConfigMode); err != nil {
+	// #nosec G306 -- Clients read this file; only the private bundle config contains secrets.
+	if err = os.WriteFile(path, yamlData, 0o644); err != nil {
 		log.Panic("can't write client config", zap.Error(err), zap.String("path", path))
 	}
 	log.Info("client configuration written", zap.String("path", path))

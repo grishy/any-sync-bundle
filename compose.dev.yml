@@ -2,7 +2,7 @@
 
 services:
   mongo:
-    image: docker.io/mongo:8.0.38
+    image: docker.io/mongo:8.0.40
     command:
       - "--replSet"
       - "rs0"
@@ -23,7 +23,7 @@ services:
       start_period: 10s
 
   redis:
-    image: docker.io/redis/redis-stack-server:7.4.0-v7
+    image: docker.io/redis/redis-stack-server:7.4.0-v8
     command:
       - "redis-server"
       - "--port"

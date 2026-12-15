@@ -188,7 +188,7 @@ func (bc *Config) convertS3Config() s3store.Config {
 	// Read credentials from environment variables.
 	// Must use static credentials because the upstream s3store always sets Profile="default",
 	// which causes the AWS SDK to look for ~/.aws/credentials (missing in containers):
-	// https://github.com/anyproto/any-sync-filenode/blob/v0.13.2/store/s3store/s3store.go#L49-L80
+	// https://github.com/anyproto/any-sync-filenode/blob/v0.13.3/store/s3store/s3store.go#L49-L80
 	accessKey := os.Getenv("AWS_ACCESS_KEY_ID")
 	secretKey := os.Getenv("AWS_SECRET_ACCESS_KEY")
 	if accessKey == "" || secretKey == "" {
@@ -232,12 +232,12 @@ func (bc *Config) syncConfig(opts *nodeConfigOpts) *syncconfig.Config {
 		NetworkStorePath:         opts.pathNetworkStoreSync,
 		NetworkUpdateIntervalSec: 0,
 		Space:                    config.Config{GCTTL: defaultSpaceGCTTL, SyncPeriod: defaultSpaceSyncPeriod},
-		// nodestorage reads only AnyStorePath:
-		// https://github.com/anyproto/any-sync-node/blob/v0.13.4/nodestorage/storageservice.go#L138
-		// Path belongs to the omitted oldstorage; an invalid path fails loudly if anything reads it.
 		Storage: nodestorage.Config{
-			Path:         "/dev/null/oldstorage-not-used", // Fuse: fail immediately if accessed
-			AnyStorePath: opts.pathStorageSync,            // Actually used by nodestorage
+			Path:         "/dev/null/oldstorage-not-used", // Fail if legacy storage is ever used.
+			AnyStorePath: opts.pathStorageSync,
+			// A single sync node has no replica to recover acknowledged writes after power loss.
+			// https://github.com/anyproto/any-sync-node/blob/v0.13.6/nodestorage/config.go
+			AnyStoreSynchronous: "full",
 		},
 		Metric: opts.metricCfg,
 		Log:    logger.Config{Production: false},
